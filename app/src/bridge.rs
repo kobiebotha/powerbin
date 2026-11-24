@@ -144,6 +144,12 @@ pub struct PowerBin;
 
 #[module]
 impl PowerBin {
+    /// Encodes the public pairing address locally as an SVG image data URL.
+    /// Returns an empty string when the address cannot fit in a QR code.
+    pub fn qr_code(value: String) -> String {
+        crate::qr::data_url(&value)
+    }
+
     /// Sends an initial snapshot and subsequent changes without polling.
     /// The returned function and the calling JS owner's cleanup unsubscribe.
     pub fn on_change(

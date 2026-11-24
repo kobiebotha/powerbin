@@ -1,5 +1,6 @@
-import { effect, signal, Text, View } from "nsh";
+import { computed, effect, Image, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
+import { PowerBin } from "powerbin/native";
 import { Action, color, dispatch, Field, fingerprint, focus, Heading, mono, Panel, row, setField, small, type State } from "./components";
 
 export function Pairing(props: { state: State }) {
@@ -51,6 +52,8 @@ export function Setup(props: { state: State }) {
 }
 
 export function AddDevice(props: { state: State; first?: boolean }) {
+  const pairingUrl = computed(() => props.state().pairingUrl);
+  const qrCode = computed(() => PowerBin.qrCode(pairingUrl()));
   return <View style={{ gap: 18 }}>
     <If when={props.first}>
       <Heading title="Pair another device to start sending."
@@ -62,15 +65,23 @@ export function AddDevice(props: { state: State; first?: boolean }) {
           <Text style={{ ...mono, fontSize: 17, fontWeight: "600", color: color.ink }}>Add a device.</Text>
         </If>
         <Text style={{ ...small, lineHeight: 20 }}>
-          {props.state().pairingUrl
-            ? "1. Open this address on your other device and choose Pair this device."
+          {pairingUrl()
+            ? qrCode()
+              ? "1. Scan the QR code or open this address on your other device, then choose Pair this device."
+              : "1. Open this address on your other device and choose Pair this device."
             : "1. Open your PowerBin site on your other device and choose Pair this device."}
         </Text>
-        <If when={props.state().pairingUrl.length > 0}>
-          <View style={{ gap: 12 }}>
-            <Text style={{ ...mono, fontSize: 14, color: color.accent }}>{props.state().pairingUrl}</Text>
-            <View style={row}>
-              <Action label="Copy pairing URL" state={props.state} action="copyPairingUrl" />
+        <If when={pairingUrl().length > 0}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 20 }}>
+            <If when={qrCode().length > 0}>
+              <Image src={qrCode()} accessibilityLabel="Pairing QR code" fadeDuration={0}
+                style={{ width: 200, height: 200, objectFit: "contain", flexShrink: 0 }} />
+            </If>
+            <View style={{ gap: 12, flexGrow: 1, flexShrink: 1, flexBasis: 220 }}>
+              <Text style={{ ...mono, fontSize: 14, color: color.accent }}>{pairingUrl()}</Text>
+              <View style={row}>
+                <Action label="Copy pairing URL" state={props.state} action="copyPairingUrl" />
+              </View>
             </View>
           </View>
         </If>

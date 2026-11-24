@@ -10,6 +10,7 @@ mod db_native;
 mod db_web;
 mod model;
 mod platform;
+mod qr;
 #[cfg(target_arch = "wasm32")]
 mod random_web;
 #[cfg(not(target_arch = "wasm32"))]

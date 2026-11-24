@@ -24,6 +24,7 @@ mount(() => {
       <Button onPress={() => update({ devices: [currentDevice] })}><Text>Remove trusted peer</Text></Button>
       <Button onPress={() => update({ devices: [] })}><Text>Clear synced devices</Text></Button>
       <Button onPress={() => update({ draft: "Keep this draft while pairing" })}><Text>Prepare draft</Text></Button>
+      <Button onPress={() => update({ pairingUrl: "https://another-relay.example.test/custom/" })}><Text>Change web address</Text></Button>
       <Button onPress={() => update({ pairingUrl: "" })}><Text>Clear web address</Text></Button>
       <Button onPress={() => update({ tab: "devices" })}><Text>Show devices</Text></Button>
       <Button onPress={() => update({ pairing: {
