@@ -2,6 +2,21 @@ import { expect, open, test } from "nsh/test";
 
 const pairingPrompt = "Pair another device to start sending.";
 
+test("only the inactive Inbox tab shows the live message count", async () => {
+  const app = await open("./tests/workspace.tsx", { height: 1600 });
+  expect(app.shows("Inbox [0]")).toBe(true);
+  await app.press("Receive message");
+  expect(app.shows("Inbox [1]")).toBe(true);
+  await app.press("Show inbox");
+  expect(app.shows("[ Inbox ]")).toBe(true);
+  expect(app.shows("Inbox [1]")).toBe(false);
+  await app.press("Receive message");
+  expect(app.shows("[ Inbox ]")).toBe(true);
+  expect(app.shows("Inbox [2]")).toBe(false);
+  await app.press("Show devices");
+  expect(app.shows("Inbox [2]")).toBe(true);
+});
+
 test("a lone device prompts pairing before composing and cannot send", async () => {
   const app = await open("./tests/workspace.tsx", { height: 1600 });
   expect(app.shows(pairingPrompt)).toBe(true);

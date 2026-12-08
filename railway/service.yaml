@@ -17,4 +17,6 @@ client_auth:
   jwks_uri: !env PS_JWKS_URI
   block_local_jwks: false
 api:
-  tokens: [!env PS_ADMIN_TOKEN]
+  tokens:
+    - !env PS_ADMIN_TOKEN
+    - !env PS_REMOTE_DASHBOARD_TOKEN

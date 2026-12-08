@@ -215,6 +215,22 @@ export function watch(listener: (value: Snapshot) => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
+export function watchInboxExpirations(deviceId: string, listener: (value: (string | null)[] | string) => void): () => void {
+  const query = db().query<Pick<Item, 'expires_at'>>({
+    sql: `SELECT expires_at FROM items WHERE kind = 'transfer' AND recipient_id = ?
+          AND payload IS NOT NULL AND burned_at IS NULL`,
+    parameters: [deviceId]
+  }).watch({ reportFetching: false });
+  const unsubscribe = query.registerListener({
+    onData: rows => listener(rows.map(row => row.expires_at)),
+    onError: error => { if (error) listener(error.message); }
+  });
+  return () => {
+    unsubscribe();
+    void query.close();
+  };
+}
+
 export async function insert(item: NewItem): Promise<void> {
   await insertMany([item]);
 }

@@ -1,4 +1,5 @@
 use crate::model::{Device, Item, Session};
+use futures_lite::{Stream, StreamExt, stream};
 use serde::{Deserialize, Serialize};
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, prelude::*};
@@ -9,6 +10,9 @@ extern "C" {
     async fn js_connect(config: JsValue) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = watch)]
     fn js_watch(callback: &js_sys::Function) -> js_sys::Function;
+    #[wasm_bindgen(js_name = watchInboxExpirations)]
+    fn js_watch_inbox_expirations(device_id: &str, callback: &js_sys::Function)
+    -> js_sys::Function;
     #[wasm_bindgen(catch, js_name = insertMany)]
     async fn js_insert_many(items: JsValue) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(catch, js_name = consume)]
@@ -72,6 +76,32 @@ pub async fn connect(
 }
 
 impl Database {
+    pub fn watch_inbox_expirations(
+        &self,
+        device_id: String,
+    ) -> impl Stream<Item = Result<Vec<Option<String>>, String>> + 'static {
+        let (send, receive) = futures_channel::mpsc::unbounded();
+        let listener = Closure::new(move |value: JsValue| {
+            let result = match value.as_string() {
+                Some(error) => Err(error),
+                None => serde_wasm_bindgen::from_value(value).map_err(|error| error.to_string()),
+            };
+            let _ = send.unbounded_send(result);
+        });
+        let unsubscribe = js_watch_inbox_expirations(&device_id, listener.as_ref().unchecked_ref());
+        let subscription = Subscription {
+            _listener: listener,
+            unsubscribe,
+        };
+        stream::unfold(
+            (receive, subscription),
+            |(mut receive, subscription)| async move {
+                let value = receive.next().await?;
+                Some((value, (receive, subscription)))
+            },
+        )
+    }
+
     pub async fn insert(&self, item: &Item) -> Result<(), String> {
         self.insert_many(std::slice::from_ref(item)).await
     }

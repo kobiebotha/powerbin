@@ -111,5 +111,10 @@ export function supervise({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  // PowerSync requires every !env reference. Keep existing deployments working
+  // with their current admin token until they configure a separate dashboard token.
+  if (!process.env.PS_REMOTE_DASHBOARD_TOKEN && process.env.PS_ADMIN_TOKEN) {
+    process.env.PS_REMOTE_DASHBOARD_TOKEN = process.env.PS_ADMIN_TOKEN;
+  }
   supervise({ args: process.argv.slice(2) });
 }

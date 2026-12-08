@@ -314,6 +314,40 @@ test('watched changes update inbox rows without status changes or page refresh',
   assert.equal(h.db.connectCalls, 1);
 });
 
+test('the inbox badge watch tracks available transfer rows and releases its subscription', async t => {
+  const expiry = '2026-11-11T13:00:00Z';
+  const h = await harness(t, { items: [
+    { ...item('incoming'), expires_at: expiry },
+    { ...item('outgoing'), recipient_id: 'another-device' },
+    { ...item('saved'), kind: 'saved', recipient_id: null },
+    { ...item('burned'), burned_at: expiry },
+    { ...item('missing-payload'), payload: null }
+  ] });
+  await h.connect();
+  await h.adapter.snapshot();
+  const existingWatches = h.db.tableListeners.size;
+  const values = [];
+  const stop = h.adapter.watchInboxExpirations('recipient', value => values.push(plain(value)));
+  await until(() => values.at(-1)?.length === 1, 'initial badge watch');
+  assert.deepEqual(values.at(-1), [expiry]);
+  await h.adapter.insert(item('newer'));
+  await until(() => values.at(-1)?.length === 2, 'new incoming transfer');
+  await h.adapter.consume('incoming');
+  await until(() => values.at(-1)?.length === 1, 'consumed transfer');
+  assert.deepEqual(values.at(-1), [null]);
+
+  stop();
+  await until(() => h.db.tableListeners.size === existingWatches, 'badge watch cleanup');
+  const stoppedAt = values.length;
+  await h.adapter.burn('newer');
+  const resumed = [];
+  const stopResumed = h.adapter.watchInboxExpirations('recipient', value => resumed.push(plain(value)));
+  t.after(stopResumed);
+  await until(() => resumed.length > 0, 'resumed badge watch');
+  assert.deepEqual(resumed.at(-1), []);
+  assert.equal(values.length, stoppedAt);
+});
+
 test('device-only watched changes update names and revocations', async t => {
   const h = await harness(t, { devices: [device('sender')] });
   const values = [];

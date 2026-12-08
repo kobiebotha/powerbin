@@ -37,6 +37,7 @@ pub struct UiState {
     pub ready: bool,
     pub session: Option<DisplaySession>,
     pub items: Vec<DisplayItem>,
+    pub inbox_count: u32,
     pub devices: Vec<DisplayDevice>,
     pub draft: String,
     pub recipient: String,
@@ -287,7 +288,7 @@ fn snapshot(controller: &Controller) -> UiState {
     let ui = controller.ui;
     let session = ui.session.get();
     let devices = controller.trusted_devices();
-    let items = ui
+    let items: Vec<_> = ui
         .items
         .get()
         .into_iter()
@@ -312,6 +313,10 @@ fn snapshot(controller: &Controller) -> UiState {
             expires_at: item.expires_at,
         })
         .collect();
+    // The item snapshot covers the first render while the badge watch starts.
+    let inbox_count = controller
+        .inbox_count()
+        .unwrap_or_else(|| items.iter().filter(|item| item.kind == "transfer").count());
     UiState {
         ready: true,
         session: session.map(|session| DisplaySession {
@@ -324,6 +329,7 @@ fn snapshot(controller: &Controller) -> UiState {
             origin: session.origin,
         }),
         items,
+        inbox_count: inbox_count as u32,
         devices: devices
             .into_iter()
             .map(|device| DisplayDevice {

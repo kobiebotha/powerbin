@@ -16,6 +16,7 @@ use crate::db_web as db;
 pub struct Ui {
     pub session: Signal<Option<Session>>,
     pub items: Signal<Vec<Item>>,
+    inbox_expirations: Signal<Option<Vec<Option<String>>>>,
     pub devices: Signal<Vec<Device>>,
     pub draft: Signal<String>,
     pub recipient: Signal<String>,
@@ -118,6 +119,7 @@ impl Controller {
         let ui = Ui {
             session: signal(None),
             items: signal(vec![]),
+            inbox_expirations: signal(None),
             devices: signal(vec![]),
             draft: signal(String::new()),
             recipient: signal(String::new()),
@@ -386,6 +388,19 @@ impl Controller {
         item.payload.is_some() && item.burned_at.is_none() && !expired(item.expires_at.as_deref())
     }
 
+    pub fn inbox_count(&self) -> Option<usize> {
+        self.ui.inbox_expirations.with(|expirations| {
+            expirations.as_ref().map(|expirations| {
+                // Expiry also changes while offline, between database updates.
+                let _ = self.clock.get();
+                expirations
+                    .iter()
+                    .filter(|expires_at| !expired(expires_at.as_deref()))
+                    .count()
+            })
+        })
+    }
+
     async fn restore(&self, mut session: Session) -> Result<(), String> {
         session.validate_crypto_version()?;
         if let Err(error) = session.validate_transport() {
@@ -503,7 +518,26 @@ impl Controller {
             });
             database
         };
-        *self.database.borrow_mut() = Some(database);
+        *self.database.borrow_mut() = Some(database.clone());
+        let inbox_selected = computed(move || ui.tab.with(|tab| tab == "inbox"));
+        effect(move || {
+            if inbox_selected.get() {
+                ui.inbox_expirations.set(None);
+                return;
+            }
+            let expirations = database.watch_inbox_expirations(session.device_id.clone());
+            // Changing this effect's selection cancels its task and drops the watch.
+            spawn(async move {
+                use futures_lite::StreamExt;
+                futures_lite::pin!(expirations);
+                while let Some(result) = expirations.next().await {
+                    match result {
+                        Ok(expirations) => ui.inbox_expirations.set(Some(expirations)),
+                        Err(error) => ui.error.set(error),
+                    }
+                }
+            });
+        });
         Ok(())
     }
 

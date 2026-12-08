@@ -12,7 +12,7 @@ mount(() => {
   const state = signal<UiState>({
     ready: true,
     session: { deviceId: currentDevice.id, name: currentDevice.name, origin: "https://api.example.test" },
-    items: [], devices: [currentDevice], draft: "", recipient: "", tab: "send",
+    items: [], inboxCount: 0, devices: [currentDevice], draft: "", recipient: "", tab: "send",
     status: "Connected", error: "", busy: false, origin: "https://api.example.test",
     name: currentDevice.name, deviceName: "", code: "", bootstrapToken: "",
     pairing: null, guest: null, output: "", pairingUrl: "https://my-relay.example.test/powerbin/",
@@ -26,6 +26,8 @@ mount(() => {
       <Button onPress={() => update({ draft: "Keep this draft while pairing" })}><Text>Prepare draft</Text></Button>
       <Button onPress={() => update({ pairingUrl: "https://another-relay.example.test/custom/" })}><Text>Change web address</Text></Button>
       <Button onPress={() => update({ pairingUrl: "" })}><Text>Clear web address</Text></Button>
+      <Button onPress={() => update({ inboxCount: state().inboxCount + 1 })}><Text>Receive message</Text></Button>
+      <Button onPress={() => update({ tab: "inbox" })}><Text>Show inbox</Text></Button>
       <Button onPress={() => update({ tab: "devices" })}><Text>Show devices</Text></Button>
       <Button onPress={() => update({ pairing: {
         code: "ABCDE-12345", fingerprint: "0123456789ABCDEF", peerName: peer.name, canConfirm: true,

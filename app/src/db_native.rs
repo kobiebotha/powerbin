@@ -122,6 +122,24 @@ impl Database {
             .map(|result| result.map_err(|e| e.to_string()))
     }
 
+    pub fn watch_inbox_expirations(
+        &self,
+        device_id: String,
+    ) -> impl Stream<Item = Result<Vec<Option<String>>, String>> + 'static {
+        self.inner
+            .watch_statement(
+                "SELECT expires_at FROM items WHERE kind = 'transfer' AND recipient_id = ? \
+                 AND payload IS NOT NULL AND burned_at IS NULL"
+                    .to_owned(),
+                [device_id],
+                |statement, parameters| {
+                    let rows = statement.query_map(parameters, |row| row.get(0))?;
+                    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+                },
+            )
+            .map(|result| result.map_err(|error| error.to_string()))
+    }
+
     pub async fn insert(&self, item: &Item) -> Result<(), String> {
         self.insert_many(std::slice::from_ref(item)).await
     }
@@ -347,6 +365,31 @@ mod tests {
             created_at: "2026-11-10T00:00:00Z".into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn inbox_watch_reports_incoming_transfers_until_consumed() {
+        runtime().block_on(async {
+            tokio::time::timeout(Duration::from_secs(2), async {
+                let db = database();
+                let watch = db.watch_inbox_expirations("recipient-incoming".into());
+                futures_lite::pin!(watch);
+                assert!(watch.next().await.unwrap().unwrap().is_empty());
+                let mut incoming = item("incoming");
+                incoming.expires_at = Some("2026-11-11T13:00:00Z".into());
+                db.insert_many(&[incoming.clone(), item("outgoing")])
+                    .await
+                    .unwrap();
+                assert_eq!(
+                    watch.next().await.unwrap().unwrap(),
+                    vec![incoming.expires_at]
+                );
+                db.consume(&incoming.id).await.unwrap();
+                assert!(watch.next().await.unwrap().unwrap().is_empty());
+            })
+            .await
+            .unwrap();
+        });
     }
 
     #[test]

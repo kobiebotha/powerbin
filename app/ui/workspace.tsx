@@ -1,5 +1,6 @@
 import { computed, Text, View } from "nsh";
 import { Button, Input, Tab, Tabs } from "nsh/base";
+import type { UiState } from "powerbin/native";
 import { Action, color, focus, mono, Panel, row, setField, small, timestamp, type State } from "./components";
 import { AddDevice, Devices } from "./pairing";
 
@@ -7,6 +8,11 @@ const tabs = [
   { key: "send", label: "Send" }, { key: "inbox", label: "Inbox" },
   { key: "saved", label: "Saved" }, { key: "devices", label: "Devices" },
 ];
+
+function tabLabel(tab: (typeof tabs)[number], state: UiState) {
+  if (state.tab === tab.key) return `[ ${tab.label} ]`;
+  return tab.key === "inbox" ? `${tab.label} [${state.inboxCount}]` : tab.label;
+}
 
 export function Workspace(props: { state: State }) {
   return <View style={{ gap: 25 }}>
@@ -20,7 +26,7 @@ export function Workspace(props: { state: State }) {
             backgroundColor: props.state().tab === tab().key ? color.accentSoft : color.bg,
             borderWidth: 1, borderColor: props.state().tab === tab().key ? color.line : color.bg,
           }} hoverStyle={{ borderColor: color.accent }} focusStyle={focus}>
-          <Text style={{ ...mono, fontSize: 12, fontWeight: "500", color: props.state().tab === tab().key ? color.accent : color.muted }}>{props.state().tab === tab().key ? `[ ${tab().label} ]` : tab().label}</Text>
+          <Text style={{ ...mono, fontSize: 12, fontWeight: "500", color: props.state().tab === tab().key ? color.accent : color.muted }}>{tabLabel(tab(), props.state())}</Text>
         </Tab>}
       </Each>
     </Tabs>
