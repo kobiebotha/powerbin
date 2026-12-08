@@ -327,8 +327,8 @@ site. The strict `.dockerignore` allows source files only: no `.env`, `.tools`,
 local node_modules, generated site, target directory, or private keys enter builds.
 The browser derives its API URL from its own origin; no deployment secrets or
 domain-specific `.env` file are needed to build the site.
-PowerSync uses the audit-tested `journeyapps/powersync-service:1.26.0`. The lockfile
-includes pnpm's platform packages as well as the frozen application dependencies.
+The PowerSync image pins the upstream stable release `journeyapps/powersync-service:1.29.1`.
+The lockfile includes pnpm's platform packages as well as the frozen application dependencies.
 The Docker build includes the current `app/App.tsx` and `app/ui/` views; generated
 Native Shell files are rebuilt inside the image.
 

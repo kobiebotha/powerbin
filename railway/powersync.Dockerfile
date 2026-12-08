@@ -1,4 +1,4 @@
-FROM journeyapps/powersync-service:1.26.0
+FROM journeyapps/powersync-service:1.29.1
 COPY railway/service.yaml /config/service.yaml
 COPY powersync/sync-config.yaml /config/sync-config.yaml
 COPY railway/powersync-supervisor.mjs /app/powerbin-powersync.mjs
