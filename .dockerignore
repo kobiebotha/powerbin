@@ -9,6 +9,9 @@ app/**
 !app/Cargo.lock
 !app/build.rs
 !app/nsh.json
+!app/icons/
+!app/icons/powerbin.png
+!app/icons/favicon.ico
 !app/App.tsx
 !app/ui/
 !app/ui/**
